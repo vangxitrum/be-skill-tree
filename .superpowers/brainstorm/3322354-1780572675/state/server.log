@@ -1,0 +1,3 @@
+{"type":"server-started","port":63510,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:63510","screen_dir":"/home/tuan/personal/be-skills/.superpowers/brainstorm/3322354-1780572675/content","state_dir":"/home/tuan/personal/be-skills/.superpowers/brainstorm/3322354-1780572675/state"}
+{"type":"screen-added","file":"/home/tuan/personal/be-skills/.superpowers/brainstorm/3322354-1780572675/content/mobile-layout.html"}
+{"type":"server-stopped","reason":"idle timeout"}

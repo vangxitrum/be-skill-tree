@@ -1,0 +1,123 @@
+<h2>Mobile Layout — Which approach?</h2>
+<p class="subtitle">The topbar currently has 7 elements that won't fit on a phone screen. Choose how to reorganize them.</p>
+
+<div class="cards" style="grid-template-columns: repeat(3, 1fr); gap: 20px;">
+
+  <!-- Option A -->
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #f5f0e8;">
+      <!-- Phone frame A -->
+      <div style="width:200px;margin:0 auto;border:2px solid #181715;border-radius:18px;overflow:hidden;font-family:Inter,sans-serif;font-size:11px;box-shadow:0 4px 16px rgba(0,0,0,.12)">
+        <!-- topbar -->
+        <div style="background:#181715;padding:10px 12px;display:flex;align-items:center;gap:8px">
+          <span style="color:#faf9f5;font-size:16px">☰</span>
+          <span style="color:#a09d96;flex:1;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Databases › Redis</span>
+          <span style="width:22px;height:22px;background:#cc785c;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:600">T</span>
+        </div>
+        <!-- content -->
+        <div style="background:#faf9f5;padding:14px 12px;min-height:280px">
+          <div style="font-size:9px;color:#8e8b82;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">DATABASES</div>
+          <div style="font-family:Georgia,serif;font-size:18px;color:#141413;line-height:1.1;margin-bottom:8px">Redis</div>
+          <div style="font-size:9px;color:#6c6a64;line-height:1.5">In-memory data structure store, used as cache, message broker…</div>
+          <div style="margin-top:14px;background:#efe9de;border-radius:6px;padding:8px;font-size:9px;color:#3d3d3a;line-height:1.4">
+            <div style="font-size:8px;text-transform:uppercase;letter-spacing:1px;color:#2d7a43;margin-bottom:4px">JUNIOR</div>
+            <div>• CRUD operations with Redis client</div>
+            <div>• Key expiry, TTL</div>
+          </div>
+        </div>
+        <!-- bottom nav -->
+        <div style="background:#faf9f5;border-top:1px solid #e6dfd8;padding:8px 12px;display:flex;align-items:center;justify-content:space-between">
+          <button style="background:transparent;border:1px solid #e6dfd8;border-radius:6px;padding:5px 10px;font-size:10px;color:#6c6a64;cursor:pointer">← Prev</button>
+          <span style="font-family:monospace;font-size:9px;color:#8e8b82">12 / 84</span>
+          <button style="background:#cc785c;border:none;border-radius:6px;padding:5px 10px;font-size:10px;color:#fff;cursor:pointer">Next →</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Top + Bottom bars</h3>
+      <p>Hamburger + breadcrumb in topbar. Prev/Next + counter in a sticky bottom bar.</p>
+    </div>
+  </div>
+
+  <!-- Option B -->
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #f5f0e8;">
+      <div style="width:200px;margin:0 auto;border:2px solid #181715;border-radius:18px;overflow:hidden;font-family:Inter,sans-serif;font-size:11px;box-shadow:0 4px 16px rgba(0,0,0,.12)">
+        <!-- topbar -->
+        <div style="background:#faf9f5;border-bottom:1px solid #e6dfd8;padding:10px 12px;display:flex;align-items:center;gap:8px">
+          <span style="color:#141413;font-size:16px">☰</span>
+          <div style="flex:1">
+            <div style="font-size:10px;font-weight:500;color:#141413;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Redis</div>
+            <div style="font-size:8px;color:#8e8b82">Databases</div>
+          </div>
+          <span style="width:22px;height:22px;background:#cc785c;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:600">T</span>
+        </div>
+        <!-- sub-nav -->
+        <div style="background:#faf9f5;border-bottom:1px solid #e6dfd8;padding:6px 12px;display:flex;align-items:center;gap:6px">
+          <button style="flex:1;background:transparent;border:1px solid #e6dfd8;border-radius:6px;padding:4px 6px;font-size:9px;color:#6c6a64;cursor:pointer">← Prev</button>
+          <button style="background:#f5f0e8;border:1px solid #cc785c;border-radius:6px;padding:4px 6px;font-size:9px;color:#cc785c;cursor:pointer">Quiz</button>
+          <button style="flex:1;background:#cc785c;border:none;border-radius:6px;padding:4px 6px;font-size:9px;color:#fff;cursor:pointer">Next →</button>
+        </div>
+        <!-- content -->
+        <div style="background:#faf9f5;padding:14px 12px;min-height:240px">
+          <div style="font-family:Georgia,serif;font-size:18px;color:#141413;line-height:1.1;margin-bottom:8px">Redis</div>
+          <div style="font-size:9px;color:#6c6a64;line-height:1.5">In-memory data structure store, used as cache, message broker…</div>
+          <div style="margin-top:14px;background:#efe9de;border-radius:6px;padding:8px;font-size:9px;color:#3d3d3a;line-height:1.4">
+            <div style="font-size:8px;text-transform:uppercase;letter-spacing:1px;color:#2d7a43;margin-bottom:4px">JUNIOR</div>
+            <div>• CRUD operations with Redis client</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Double topbar</h3>
+      <p>Name + hamburger row, then Prev / Quiz / Next sub-row directly below.</p>
+    </div>
+  </div>
+
+  <!-- Option C -->
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #f5f0e8;">
+      <div style="width:200px;margin:0 auto;border:2px solid #181715;border-radius:18px;overflow:hidden;font-family:Inter,sans-serif;font-size:11px;box-shadow:0 4px 16px rgba(0,0,0,.12)">
+        <!-- topbar compact -->
+        <div style="background:#181715;padding:10px 12px;display:flex;align-items:center;gap:6px">
+          <span style="color:#faf9f5;font-size:16px">☰</span>
+          <div style="flex:1;overflow:hidden">
+            <div style="font-size:10px;color:#faf9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Redis</div>
+          </div>
+          <button style="background:none;border:1px solid #333;border-radius:5px;padding:3px 7px;font-size:9px;color:#cc785c;cursor:pointer">Quiz</button>
+          <span style="font-family:monospace;font-size:9px;color:#a09d96">12/84</span>
+        </div>
+        <!-- icon nav strip -->
+        <div style="background:#181715;border-bottom:1px solid #2a2825;padding:6px 12px;display:flex;align-items:center;justify-content:space-between">
+          <button style="background:none;border:none;color:#a09d96;font-size:14px;cursor:pointer">‹</button>
+          <div style="display:flex;gap:4px">
+            <div style="width:6px;height:6px;border-radius:50%;background:#5db872"></div>
+            <div style="width:6px;height:6px;border-radius:50%;background:#e8a55a;opacity:.4"></div>
+            <div style="width:6px;height:6px;border-radius:50%;background:#cc785c;opacity:.4"></div>
+          </div>
+          <button style="background:none;border:none;color:#a09d96;font-size:14px;cursor:pointer">›</button>
+        </div>
+        <!-- content -->
+        <div style="background:#faf9f5;padding:14px 12px;min-height:250px">
+          <div style="font-family:Georgia,serif;font-size:18px;color:#141413;line-height:1.1;margin-bottom:8px">Redis</div>
+          <div style="font-size:9px;color:#6c6a64;line-height:1.5">In-memory data structure store, used as cache, message broker…</div>
+          <div style="margin-top:14px;background:#efe9de;border-radius:6px;padding:8px;font-size:9px;color:#3d3d3a;line-height:1.4">
+            <div style="font-size:8px;text-transform:uppercase;letter-spacing:1px;color:#2d7a43;margin-bottom:4px">JUNIOR</div>
+            <div>• CRUD operations with Redis client</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — Dark compact topbar</h3>
+      <p>Single dark bar with icon-only prev/next. Sidebar stays dark-themed to match.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="section" style="margin-top: 16px; padding: 12px 16px; background: rgba(0,0,0,.04); border-radius: 8px;">
+  <p class="label">Key question</p>
+  <p>All 3 keep the hamburger to open the sidebar. The difference is how topbar navigation (Prev/Next, Quiz, counter) is organized. Which feels best for reading skill content on a phone?</p>
+</div>
