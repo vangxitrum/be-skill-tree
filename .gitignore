@@ -1,1 +1,7 @@
 js/env.js
+
+# Next.js
+.next/
+node_modules/
+.env*.local
+tsconfig.tsbuildinfo
