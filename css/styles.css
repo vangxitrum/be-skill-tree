@@ -224,6 +224,19 @@ body{background:var(--canvas);color:var(--body);font-family:var(--sans);font-siz
   .topbar-cat,.topbar-skill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
   .topbar-quiz-btn,.topbar-hint,#tb-counter,#tb-prev,#tb-next{display:none!important}
   .topbar-right{gap:8px}
+
+  /* Bottom nav */
+  .mobile-bottom-nav{
+    display:flex;
+    position:fixed;
+    bottom:0;left:0;right:0;
+    z-index:50;
+    background:var(--canvas);
+    border-top:1px solid var(--hairline);
+    padding:8px 16px;
+    align-items:center;
+    gap:12px;
+  }
 }
 
 /* ── Auth modal ─────────────────────────────────────── */
