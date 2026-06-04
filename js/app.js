@@ -193,11 +193,48 @@ function renderSkill() {
     <div class="sv-eyebrow"><span class="sv-dot"></span>${skill.catIcon} ${skill.catTitle}</div>
     <h1 class="sv-title">${skill.name}</h1>
     <p class="sv-desc">${skill.desc}</p>
+    <div class="sv-actions">
+      <button class="sv-action-btn" onclick="enterFlashcardMode('${skill.id}')">📇 Flashcard (${['junior','middle','senior'].reduce((n,l)=>n+(skill[l]||[]).length,0)})</button>
+      <button class="sv-action-btn" onclick="enterLevelCheckMode('${skill.id}')">🎯 Check my level</button>
+    </div>
     ${insightHtml}
     <div class="sv-levels">${levelsHtml}</div>
     ${bpHtml}
     ${examplesHtml}
     ${interviewHtml}
+    <div class="sv-thumbsup">
+      <span class="sv-thumbsup-count" id="sv-thumbsup-count">—</span>
+      <span class="sv-thumbsup-label"> people found this useful</span>
+      <button class="sv-thumbsup-btn" id="sv-thumbsup-btn" onclick="handleThumbsUp()" disabled title="Sign in to recommend">👍 Helpful</button>
+    </div>
+    <div class="sv-feedback-wrap">
+      <div class="sv-feedback-block collapsed" id="sv-feedback-block">
+        <div class="sv-feedback-header" onclick="document.getElementById('sv-feedback-block').classList.toggle('collapsed')">
+          <span class="sv-feedback-label-text">Feedback</span>
+          <span class="sv-feedback-avg" id="sv-feedback-avg">Loading…</span>
+          <svg class="sv-feedback-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="sv-feedback-body">
+          <div class="sv-stars-row">
+            <span class="sv-stars-prompt">Your rating:</span>
+            <div class="sv-stars">
+              <span class="sv-star" data-star="1" onclick="handleStarClick(1)">☆</span>
+              <span class="sv-star" data-star="2" onclick="handleStarClick(2)">☆</span>
+              <span class="sv-star" data-star="3" onclick="handleStarClick(3)">☆</span>
+              <span class="sv-star" data-star="4" onclick="handleStarClick(4)">☆</span>
+              <span class="sv-star" data-star="5" onclick="handleStarClick(5)">☆</span>
+            </div>
+          </div>
+          <textarea class="sv-suggestion" id="sv-suggestion" placeholder="Suggest an improvement (optional)" rows="3"></textarea>
+          <button class="sv-feedback-submit-btn" onclick="handleFeedbackSubmit()">Submit feedback</button>
+          <p class="sv-feedback-msg" id="sv-feedback-msg"></p>
+        </div>
+      </div>
+    </div>
+    <div class="sv-comments-wrap">
+      <div class="sv-comments-header">Discussion</div>
+      <div id="sv-comments"></div>
+    </div>
     <div class="sv-bottom-nav">
       <a class="sv-nav-btn ${prev ? '' : 'disabled'}" onclick="${prev ? `goTo(${currentIdx-1})` : ''}">
         <span class="sv-nav-direction">← Previous</span>
@@ -209,6 +246,17 @@ function renderSkill() {
         <span class="sv-nav-name">${next ? next.name : '—'}</span>
       </a>
     </div>`;
+
+  window._currentSkillId = skill.id;
+  selectedStars = 0;
+  if (typeof loadThumbsUp === 'function') {
+    loadThumbsUp(skill.id);
+    loadFeedbackAggregate(skill.id);
+    loadUserFeedback(skill.id);
+  }
+  if (typeof injectGiscus === 'function') {
+    injectGiscus(skill.id);
+  }
 }
 
 // ── Level filter ────────────────────────────────────
@@ -241,6 +289,7 @@ document.addEventListener('keydown', e => {
 
 // ── Init ────────────────────────────────────────────
 buildSidebar();
+if (typeof refreshProgressIndicators === 'function') refreshProgressIndicators();
 goTo(0);
 
 // ── Search ──────────────────────────────────────────
