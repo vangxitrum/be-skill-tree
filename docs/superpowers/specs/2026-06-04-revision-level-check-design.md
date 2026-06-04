@@ -123,7 +123,7 @@ If a skill has no interview questions for a level, that level is skipped in the 
 
 ### Step 2 — Checklist
 
-Skill bullets grouped by level. Pre-filled: bullets at a level where the reader scored ≥70% on the quiz questions are pre-checked. Reader adjusts freely.
+Skill bullets grouped by level. Pre-filled: bullets at a level where the reader scored ≥70% on the quiz questions are pre-checked. If no quiz questions exist for a level, that level's bullets start unchecked. Reader adjusts freely.
 
 ```
   Step 2 of 2: Self-assessment
@@ -153,7 +153,7 @@ Skill bullets grouped by level. Pre-filled: bullets at a level where the reader 
   Your level for REST API Design: Middle
   ──────────────────────────────────────
   Junior   ████████████  100%  ✓ solid
-  Middle   ████████░░░░   67%  ✓ solid
+  Middle   █████████░░░   75%  ✓ solid
   Senior   ████░░░░░░░░   33%  developing
 
   [ Retake ]        [ Back to skill ]
@@ -210,7 +210,7 @@ Same self-mark pattern as per-skill quiz — one question at a time, reveal answ
   [ Retake ]    [ Study weak areas ]
 ```
 
-"Study weak areas" navigates to the first skill in the lowest-scoring category.
+"Study weak areas" navigates to the first skill in the lowest-scoring category (ties broken by category order in the data).
 
 ### Level Badge in Topbar
 
