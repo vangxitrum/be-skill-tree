@@ -1,6 +1,8 @@
 // js/flashcard.js
 
 var _fcSkillId = null;
+var _fcSkillIdx = 0;
+var _fcLoading = false;
 var _fcCards = [];
 var _fcQueue = [];
 var _fcCurrentCard = 0;
@@ -26,27 +28,41 @@ function _fcBuildCards(skill) {
 }
 
 async function enterFlashcardMode(skillId, reviewOnly) {
-  _fcSkillId = skillId;
-  var skill = ALL_SKILLS.find(function(s) { return s.id === skillId; });
-  if (!skill) return;
+  if (_fcLoading) return;
+  _fcLoading = true;
+  try {
+    _fcSkillId = skillId;
+    var skill = ALL_SKILLS.find(function(s) { return s.id === skillId; });
+    if (!skill) return;
 
-  _fcCards = _fcBuildCards(skill);
-  var saved = await loadFlashcardProgress(skillId);
-  _fcStates = saved || { known: [], review: [] };
+    _fcSkillIdx = ALL_SKILLS.findIndex(function(s) { return s.id === skillId; });
+    if (_fcSkillIdx < 0) return;
 
-  if (reviewOnly) {
-    _fcQueue = _fcCards.filter(function(c) { return _fcStates.review.indexOf(c.idx) !== -1; });
-  } else {
-    _fcQueue = _fcCards.slice();
+    _fcCards = _fcBuildCards(skill);
+    var saved = null;
+    try {
+      saved = await loadFlashcardProgress(skillId);
+    } catch (e) {
+      console.warn('[flashcard] could not load progress:', e);
+    }
+    _fcStates = saved || { known: [], review: [] };
+
+    if (reviewOnly) {
+      _fcQueue = _fcCards.filter(function(c) { return _fcStates.review.indexOf(c.idx) !== -1; });
+    } else {
+      _fcQueue = _fcCards.slice();
+    }
+
+    if (_fcQueue.length === 0) {
+      _fcQueue = _fcCards.slice();
+      _fcStates = { known: [], review: [] };
+    }
+
+    _fcCurrentCard = 0;
+    _fcRenderCard();
+  } finally {
+    _fcLoading = false;
   }
-
-  if (_fcQueue.length === 0) {
-    _fcQueue = _fcCards.slice();
-    _fcStates = { known: [], review: [] };
-  }
-
-  _fcCurrentCard = 0;
-  _fcRenderCard();
 }
 
 function _fcRenderCard() {
@@ -56,7 +72,7 @@ function _fcRenderCard() {
 
   document.getElementById('skill-view').innerHTML =
     '<div class="fc-header">' +
-      '<button class="fc-back-btn" onclick="renderSkill()">← Back to skill</button>' +
+      '<button class="fc-back-btn" onclick="goTo(' + _fcSkillIdx + ')">← Back to skill</button>' +
       '<span class="fc-title">' + skill.name + ' — Flashcards (' + _fcCards.length + ' cards)</span>' +
     '</div>' +
     '<div class="fc-body">' +
@@ -93,8 +109,12 @@ async function fcMark(status) {
   _fcStates.review = _fcStates.review.filter(function(i) { return i !== idx; });
   _fcStates[status].push(idx);
 
-  await saveFlashcardProgress(_fcSkillId, _fcStates);
-  await refreshProgressIndicators();
+  try {
+    await saveFlashcardProgress(_fcSkillId, _fcStates);
+    await refreshProgressIndicators();
+  } catch (e) {
+    console.warn('[flashcard] could not save progress:', e);
+  }
 
   _fcCurrentCard++;
   if (_fcCurrentCard >= _fcQueue.length) {
@@ -118,7 +138,7 @@ function _fcRenderSummary() {
       '</div>' +
       '<div class="fc-summary-actions">' +
         (reviewCount > 0 ? '<button class="fc-btn fc-btn-retry" onclick="enterFlashcardMode(\'' + _fcSkillId + '\', true)">Review missed cards</button>' : '') +
-        '<button class="fc-btn fc-btn-back" onclick="renderSkill()">Back to skill</button>' +
+        '<button class="fc-btn fc-btn-back" onclick="goTo(' + _fcSkillIdx + ')">Back to skill</button>' +
       '</div>' +
     '</div>';
 }
