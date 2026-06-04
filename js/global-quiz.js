@@ -34,6 +34,7 @@ function _gqBuildPool() {
 }
 
 function enterGlobalQuizMode() {
+  document.getElementById('mobile-bottom-nav').style.display = 'none';
   var buckets = _gqBuildPool();
   _gqQuestions = [].concat(
     _gqSample(buckets.junior, 8),
@@ -45,6 +46,7 @@ function enterGlobalQuizMode() {
   _gqResults = [];
 
   if (_gqQuestions.length === 0) {
+    document.getElementById('mobile-bottom-nav').style.display = '';
     document.getElementById('skill-view').innerHTML = '<div class="lc-body"><p class="lc-checklist-intro">No interview questions available yet.</p></div>';
     return;
   }
@@ -59,7 +61,7 @@ function _gqRenderQuestion() {
 
   document.getElementById('skill-view').innerHTML =
     '<div class="fc-header">' +
-      '<button class="fc-back-btn" onclick="renderSkill()">← Exit quiz</button>' +
+      '<button class="fc-back-btn" onclick="document.getElementById(\'mobile-bottom-nav\').style.display=\'\';renderSkill()">← Exit quiz</button>' +
       '<span class="fc-title">Level Quiz</span>' +
     '</div>' +
     '<div class="lc-progress-bar"><div class="lc-progress-fill" style="width:' + pct + '%"></div></div>' +
@@ -172,7 +174,7 @@ function _gqRenderResult(resultLevel, levelScores, catScores) {
       '</div>' +
       '<div class="lc-result-actions">' +
         '<button class="fc-btn fc-btn-retry" onclick="enterGlobalQuizMode()">Retake</button>' +
-        (weakSkill ? '<button class="fc-btn fc-btn-back" onclick="goToId(\'' + weakSkill.id + '\')">Study weak areas</button>' : '') +
+        (weakSkill ? '<button class="fc-btn fc-btn-back" onclick="document.getElementById(\'mobile-bottom-nav\').style.display=\'\';goToId(\'' + weakSkill.id + '\')">Study weak areas</button>' : '') +
       '</div>' +
     '</div>';
 }

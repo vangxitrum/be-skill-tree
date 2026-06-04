@@ -22,6 +22,7 @@ function _lcBuildQuestions(skillId) {
 }
 
 function enterLevelCheckMode(skillId) {
+  document.getElementById('mobile-bottom-nav').style.display = 'none';
   _lcSkillId = skillId;
   _lcSkillIdx = ALL_SKILLS.findIndex(function(s) { return s.id === skillId; });
   if (_lcSkillIdx < 0) return;
@@ -44,7 +45,7 @@ function _lcRenderQuestion() {
 
   document.getElementById('skill-view').innerHTML =
     '<div class="fc-header">' +
-      '<button class="fc-back-btn" onclick="goTo(' + _lcSkillIdx + ')">← Back to skill</button>' +
+      '<button class="fc-back-btn" onclick="document.getElementById(\'mobile-bottom-nav\').style.display=\'\';goTo(' + _lcSkillIdx + ')">← Back to skill</button>' +
       '<span class="fc-title">' + skill.name + ' — Level Check</span>' +
       '<span class="lc-step">Step 1 of 2: Quiz</span>' +
     '</div>' +
@@ -87,7 +88,7 @@ function _lcRenderChecklist() {
   var lvlLabelMap = { junior: 'Junior', middle: 'Middle', senior: 'Senior' };
   var html =
     '<div class="fc-header">' +
-      '<button class="fc-back-btn" onclick="goTo(' + _lcSkillIdx + ')">← Back to skill</button>' +
+      '<button class="fc-back-btn" onclick="document.getElementById(\'mobile-bottom-nav\').style.display=\'\';goTo(' + _lcSkillIdx + ')">← Back to skill</button>' +
       '<span class="fc-title">' + skill.name + ' — Level Check</span>' +
       '<span class="lc-step">Step 2 of 2: Self-assessment</span>' +
     '</div>' +
@@ -174,14 +175,14 @@ function _lcRenderResult(resultLevel, levelScores, skill) {
 
   document.getElementById('skill-view').innerHTML =
     '<div class="fc-header">' +
-      '<button class="fc-back-btn" onclick="goTo(' + _lcSkillIdx + ')">← Back to skill</button>' +
+      '<button class="fc-back-btn" onclick="document.getElementById(\'mobile-bottom-nav\').style.display=\'\';goTo(' + _lcSkillIdx + ')">← Back to skill</button>' +
     '</div>' +
     '<div class="lc-result-wrap">' +
       '<div class="lc-result-verdict">Your level for <strong>' + skill.name + '</strong>: <span class="lc-verdict-level ' + resultLevel + '">' + lvlLabelMap[resultLevel] + '</span></div>' +
       '<div class="lc-result-bars">' + barsHtml + '</div>' +
       '<div class="lc-result-actions">' +
         '<button class="fc-btn fc-btn-retry" onclick="enterLevelCheckMode(\'' + _lcSkillId + '\')">Retake</button>' +
-        '<button class="fc-btn fc-btn-back" onclick="goTo(' + _lcSkillIdx + ')">Back to skill</button>' +
+        '<button class="fc-btn fc-btn-back" onclick="document.getElementById(\'mobile-bottom-nav\').style.display=\'\';goTo(' + _lcSkillIdx + ')">Back to skill</button>' +
       '</div>' +
     '</div>';
 }

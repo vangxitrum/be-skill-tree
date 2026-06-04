@@ -30,6 +30,7 @@ function _fcBuildCards(skill) {
 async function enterFlashcardMode(skillId, reviewOnly) {
   if (_fcLoading) return;
   _fcLoading = true;
+  document.getElementById('mobile-bottom-nav').style.display = 'none';
   try {
     _fcSkillId = skillId;
     var skill = ALL_SKILLS.find(function(s) { return s.id === skillId; });
@@ -72,7 +73,7 @@ function _fcRenderCard() {
 
   document.getElementById('skill-view').innerHTML =
     '<div class="fc-header">' +
-      '<button class="fc-back-btn" onclick="goTo(' + _fcSkillIdx + ')">← Back to skill</button>' +
+      '<button class="fc-back-btn" onclick="document.getElementById(\'mobile-bottom-nav\').style.display=\'\';goTo(' + _fcSkillIdx + ')">← Back to skill</button>' +
       '<span class="fc-title">' + skill.name + ' — Flashcards (' + _fcCards.length + ' cards)</span>' +
     '</div>' +
     '<div class="fc-body">' +
@@ -138,7 +139,7 @@ function _fcRenderSummary() {
       '</div>' +
       '<div class="fc-summary-actions">' +
         (reviewCount > 0 ? '<button class="fc-btn fc-btn-retry" onclick="enterFlashcardMode(\'' + _fcSkillId + '\', true)">Review missed cards</button>' : '') +
-        '<button class="fc-btn fc-btn-back" onclick="goTo(' + _fcSkillIdx + ')">Back to skill</button>' +
+        '<button class="fc-btn fc-btn-back" onclick="document.getElementById(\'mobile-bottom-nav\').style.display=\'\';goTo(' + _fcSkillIdx + ')">Back to skill</button>' +
       '</div>' +
     '</div>';
 }

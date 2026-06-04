@@ -374,6 +374,7 @@ function toggleSidebar() {
   const open = sidebar.classList.toggle('open');
   backdrop.classList.toggle('visible', open);
   document.body.classList.toggle('sidebar-open', open);
+  document.querySelector('.topbar-hamburger').setAttribute('aria-expanded', String(open));
 }
 
 function closeSidebar() {
