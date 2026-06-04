@@ -1,1 +1,6 @@
-export default function Home() { return <p>BE Skill Tree</p> }
+import { redirect } from 'next/navigation'
+import { ALL_SKILLS } from '../lib/data'
+
+export default function Home() {
+  redirect(`/skill/${ALL_SKILLS[0].id}`)
+}
