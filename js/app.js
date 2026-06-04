@@ -80,6 +80,9 @@ function updateTopbar() {
   document.getElementById('tb-counter').textContent = `${currentIdx + 1} / ${ALL_SKILLS.length}`;
   document.getElementById('tb-prev').disabled = currentIdx === 0;
   document.getElementById('tb-next').disabled = currentIdx === ALL_SKILLS.length - 1;
+  document.getElementById('mb-counter').textContent = `${currentIdx + 1} / ${ALL_SKILLS.length}`;
+  document.getElementById('mb-prev').disabled = currentIdx === 0;
+  document.getElementById('mb-next').disabled = currentIdx === ALL_SKILLS.length - 1;
 }
 
 // ── Skill render ────────────────────────────────────
