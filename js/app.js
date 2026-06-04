@@ -53,6 +53,7 @@ function goToId(skillId) {
 function goTo(idx) {
   if (idx < 0 || idx >= ALL_SKILLS.length) return;
   currentIdx = idx;
+  closeSidebar();
   renderSkill();
   updateSidebar();
   updateTopbar();
@@ -361,4 +362,19 @@ function applySearch() {
   } else if (noResults) {
     noResults.remove();
   }
+}
+
+// ── Sidebar toggle ──────────────────────────────────
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  const open = sidebar.classList.toggle('open');
+  backdrop.classList.toggle('visible', open);
+  document.body.classList.toggle('sidebar-open', open);
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-backdrop').classList.remove('visible');
+  document.body.classList.remove('sidebar-open');
 }
