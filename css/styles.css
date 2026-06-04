@@ -206,10 +206,24 @@ body{background:var(--canvas);color:var(--body);font-family:var(--sans);font-siz
   .sv-title{font-size:38px}
 }
 @media(max-width:640px){
+  /* Sidebar overlay */
   .sidebar{transform:translateX(-100%);transition:transform .3s}
   .sidebar.open{transform:translateX(0)}
+  .sb-close-btn{display:block}
+  .sidebar-backdrop.visible{display:block}
+  body.sidebar-open{overflow:hidden}
+
+  /* Main layout */
   .main{margin-left:0}
-  .skill-view{padding:24px 20px 60px}
+  .skill-view{padding:20px 16px 84px}
+
+  /* Topbar */
+  .topbar{padding:0 16px}
+  .topbar-hamburger{display:flex}
+  .topbar-bread{flex:1;min-width:0;overflow:hidden}
+  .topbar-cat,.topbar-skill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+  .topbar-quiz-btn,.topbar-hint,#tb-counter,#tb-prev,#tb-next{display:none!important}
+  .topbar-right{gap:8px}
 }
 
 /* ── Auth modal ─────────────────────────────────────── */
