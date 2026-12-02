@@ -2,6 +2,7 @@ js/env.js
 
 # Next.js
 .next/
+.next-dev/
 node_modules/
 .env*.local
 tsconfig.tsbuildinfo

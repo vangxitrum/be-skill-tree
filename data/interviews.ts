@@ -831,6 +831,43 @@ export const INTERVIEWS: InterviewsMap = {
   ],
 },
 
+'capacity-estimation': {
+  junior: [
+    {q:'You get 1 million requests per day. What is the average and peak requests per second?', hint:'1M / 86,400 = ~12 RPS average · peak factor 2-5x → 25-60 RPS · say the peak factor out loud and why (daily cycle, launches)'},
+    {q:'35 downloads per second of 50 MB files: how much bandwidth is that in Gbps?', hint:'35 x 50 MB = 1.75 GB/s · x8 = 14 Gbps · watch bits vs bytes (8x error)'},
+    {q:'Why write assumptions down before calculating?', hint:'others can challenge one input instead of the result · makes the estimate reproducible · shows which input the design is sensitive to'},
+  ],
+  middle: [
+    {q:'10 TB/day of uploads, stored with Reed-Solomon 29-of-80. How much raw storage per year, and how many 4 TB nodes at 70% full?', hint:'10 TB x 365 = 3.65 PB · x 80/29 = 2.76 → ~10 PB · 4 TB x 0.7 = 2.8 TB usable · 10 PB / 2.8 TB = ~3,600 nodes'},
+    {q:'How big is the metadata for 73M segments with 80 piece pointers each? Does one Postgres cope?', hint:'~3 KB per row → ~220 GB/year · fits one Postgres with indexes · plan partitioning around year 2-3 · metadata grows with objects, not bytes'},
+    {q:'What background traffic would you add to a storage system estimate?', hint:'repair after node loss · audits · rebalancing · backups · e.g. 0.5%/day loss x 3,600 nodes x 2.8 TB = ~50 TB/day repair, more than 27.6 TB/day ingest'},
+  ],
+  senior: [
+    {q:'How do you answer "how many users can this system handle"?', hint:'for each resource: max rate = capacity / cost per request · take the minimum → bottleneck · convert: max peak RPS / peak factor x 86,400 / requests per user per day · e.g. node egress 180 dl/s → ~520k DAU'},
+    {q:'Traffic did not change but the coordinator fell over. Signing takes 25 ms instead of 30 us. Walk through the impact and fixes.', hint:'1,890 sig/s x 25 ms = ~47 cores vs 0.06 · capacity drops from ~14,000 to ~17 downloads/s, below 35/s peak · fixes: find root cause (CPU flags, VM), LRU cache of signed limits, fewer pieces per download (80→38), parallel signing, more coord replicas'},
+    {q:'Which term of capacity / cost does each common scaling fix change?', hint:'cache, batching, fewer pieces → lower cost per request · replicas, sharding, bigger box → higher capacity · load shedding → caps demand · always quantify the change'},
+  ],
+},
+
+'distributed-storage': {
+  junior: [
+    {q:'Why should clients upload directly to storage nodes instead of through the coordinator?', hint:'coord carries ~28 RPS of metadata vs ~14 Gbps of data · proxying makes coord bandwidth the ceiling and a cost center · direct path scales with the number of nodes'},
+    {q:'Why split files into segments?', hint:'parallel transfer · resume after failure · bounded memory · per-segment repair and placement · cost: more metadata rows · tiny files go inline instead'},
+    {q:'How does a storage node detect that it received corrupted data?', hint:'recompute SHA-256 of the piece · compare with the hash the client sent · check the client signature on that hash · reject on mismatch'},
+  ],
+  middle: [
+    {q:'Compare 3x replication with Reed-Solomon 29-of-80 for home-run nodes.', hint:'3x: 3.0x storage, survives 2 losses, simple, fast reads · RS: 2.76x storage, survives 51 losses · RS costs: encode CPU, 80 connections, client uploads 2.76x, repair needs 29 pieces'},
+    {q:'What is a long-tail cut and what does it cost?', hint:'start 80 uploads, stop at optimal 60, cancel the rest · latency = 60th fastest node · wasted bandwidth on cancelled pieces · stored overhead varies 2.07x-2.76x'},
+    {q:'How can a node trust that an upload is authorised and will be paid, without calling the coordinator?', hint:'coordinator-signed order limit: piece id, action, max bytes, expiry, client public key · node verifies signature locally · client signs orders for bytes used · single-use serial stops replay'},
+  ],
+  senior: [
+    {q:'Design proof of storage for erasure-coded and for replicated data.', hint:'RS: stripe audit, fetch one stripe from all holders, rebuild from majority, find the outlier · replicated: random chunk + Merkle proof against stored root · reputation (Beta, forgetting factor) · offline scored separately · disqualify below threshold'},
+    {q:'A Merkle audit fails. How do you know if the node or the client is at fault?', hint:'root came from the client unsigned → could be wrong · mark node "contained", not failed · reverify by fetching the full copy and recomputing · fix at source: client signs the root, node checks it on upload'},
+    {q:'How do you size and tune repair?', hint:'repair bandwidth ≈ node loss rate x data per node · 18 nodes/day x 2.8 TB = ~50 TB/day · threshold 52 of 80: lower = less work, less margin · vet new nodes, prefer long-lived ones · monitor segments near threshold'},
+    {q:'What trust gaps would you look for in an existing DePIN storage design?', hint:'who holds the encryption key (coord → not end-to-end) · does download verify per-piece hashes or only rely on AEAD · are client commitments (Merkle root) signed · can serials be replayed across windows · is repair actually enabled'},
+  ],
+},
+
 'microservices': {
   junior: [
     {q:'What is the main operational difference between a monolith and microservices?', hint:'monolith: one deploy, one process, one DB · simple to run, hard to scale independently · microservices: each service deployed independently, own DB, own team · operational complexity: N services to monitor, deploy, trace, each can fail independently · Conway\'s law: org structure mirrors system architecture'},

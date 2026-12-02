@@ -14,6 +14,18 @@ export interface BestPractice {
   text: string
 }
 
+export interface ContentReference {
+  title: string
+  url: string
+}
+
+export interface ContentEnrichment {
+  productionScenario: string
+  failureModes: string[]
+  checklist: string[]
+  references: ContentReference[]
+}
+
 export interface Skill {
   id: string
   name: string
@@ -34,10 +46,19 @@ export interface Category {
   skills: Skill[]
 }
 
-export interface SkillWithMeta extends Skill {
+export interface SkillWithMeta extends Skill, ContentEnrichment {
   catId: string
   catTitle: string
   catIcon: string
+  moduleIndex: number
+  topicIndex: number
+  readingMinutes: number
+  conceptCount: number
+  practiceCount: number
+  questionCount: number
+  prerequisites: { id: string; name: string }[]
+  relatedTopics: { id: string; name: string }[]
+  outcomes: string[]
 }
 
 export type InterviewItem = string | { q: string; hint?: string }

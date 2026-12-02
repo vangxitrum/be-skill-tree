@@ -42,6 +42,135 @@ result, err := cb.Execute(<span class="kw">func</span>() (interface{}, error) {
 })`,note:'When 50 % of the last 5+ requests fail, the circuit opens — subsequent calls return immediately with ErrOpenState. After 30s, it enters half-open and tests with 5 real requests.'},
 ]},
 
+{id:'capacity-estimation',name:'Capacity Estimation & Bottleneck Math',desc:'Turn users, file sizes and traffic shape into requests per second, bandwidth, storage and CPU, then find the resource that breaks first.',
+insight:'Request count is rarely the problem. Cost per request is. Write every assumption down, compute rate = volume / 86,400 s, multiply by a peak factor, then divide each resource capacity by the cost one request puts on it. The smallest quotient is your ceiling, and it is often not the resource you expected.',
+levels:['junior','middle','senior'],
+junior:[
+'<strong>State assumptions before any math.</strong> Users, daily active users, actions per user per day, object size, read:write ratio and peak factor. An estimate with hidden assumptions cannot be checked or corrected.',
+'<strong>Per day to per second: divide by 86,400 (round to 100,000).</strong> 1M requests/day is about 12 RPS on average. Multiply by a peak factor (2-5x) because traffic is never flat: 12 RPS average becomes ~35 RPS at peak.',
+'<strong>Bandwidth = rate x object size.</strong> 35 downloads/s of 50 MB files is 1.75 GB/s, about 14 Gbps. Convert bytes to bits (x8) when comparing with network links.',
+],
+middle:[
+'<strong>Storage grows with redundancy and time.</strong> 10 TB/day logical is 3.65 PB/year. Replication 3x makes it ~11 PB; Reed-Solomon 29-of-80 makes it ~10 PB but survives 51 lost pieces instead of 2.',
+'<strong>Count metadata separately from data.</strong> 73M objects/year x 3 KB of pointers is ~220 GB/year. That fits one Postgres, but you should already know the year you will need partitioning.',
+'<strong>Include background traffic.</strong> Replication, repair, audits, backups and reindexing are not user requests but they use the same disks and links. In a storage network with 0.5%/day node loss, repair traffic (~50 TB/day) can exceed user ingest (~28 TB/day).',
+],
+senior:[
+'<strong>Bottleneck method: max rate = capacity / cost per request, for every resource.</strong> Coord CPU, DB queries, node egress, client uplink. The minimum is the system ceiling. Then convert back to users: max peak RPS / peak factor x 86,400 / requests per user per day.',
+'<strong>Cost per request can change by 1000x without any code change.</strong> An ECDSA signature normally costs ~30 us. On a misconfigured box it cost 25 ms. At 1,890 signatures/s that is the difference between 0.06 cores and 47 cores, with identical traffic. Measure unit costs on the real hardware.',
+'<strong>Every scaling fix moves one term of the division.</strong> Caching lowers cost per request, adding replicas raises capacity, batching turns N writes into one. Name which term a proposal changes and by how much.',
+],
+bestPractices:[
+{type:'do',   text:'<strong>Show the math in a table:</strong> quantity, formula, result. Reviewers can then challenge one input instead of the whole conclusion.'},
+{type:'do',   text:'<strong>Round aggressively, but keep units.</strong> 86,400 becomes 100,000; 2.76x becomes 3x. Being within 2x is enough to choose an architecture. Losing track of bits vs bytes is an 8x error.'},
+{type:'dont', text:'<strong>Do not stop at average RPS.</strong> Systems fail at peak and during background spikes (repair storms, backfills). Always multiply by a peak factor and add background load.'},
+{type:'warn', text:'<strong>Unit costs measured on a laptop lie.</strong> CPU flags, virtualisation and noisy neighbours change per-request cost. Benchmark on the production instance type.'},
+],
+examples:[
+{title:'Worked estimate - storage network',lang:'text',code:`<span class="cmt"># assumptions</span>
+DAU = 100k, uploads = 2/DAU/day, file = 50 MB, reads:writes = 5:1, peak = 3x
+
+<span class="cmt"># traffic</span>
+uploads    = 200k/day  -> 2.3/s avg  -> ~7/s peak
+ingest     = 10 TB/day -> 116 MB/s   -> ~350 MB/s peak (~2.8 Gbps)
+downloads  = 1M/day    -> 11.6/s avg -> ~35/s peak -> 1.75 GB/s egress
+
+<span class="cmt"># storage</span>
+raw/year   = 3.65 PB x 2.76 (RS 80/29) = ~10 PB -> 3,600 nodes of 4 TB at 70%
+
+<span class="cmt"># coordinator CPU: one signature per piece</span>
+sig/s      = 7 x 80 + 35 x 38 = ~1,890
+healthy    = 1,890 x 30 us = 0.06 core
+degraded   = 1,890 x 25 ms = ~47 cores`,note:'Same traffic, two different unit costs. The estimate is only as good as the per-request cost you plug in.'},
+{title:'Bottleneck table',lang:'text',code:`resource          capacity             cost/download         max downloads/s
+coord CPU (ok)    16 cores             38 sig x 30 us        ~14,000
+coord CPU (slow)  16 cores             38 sig x 25 ms        <span class="num">~17</span>   <span class="cmt">&lt;- below 35/s peak</span>
+Postgres          10k queries/s        5 queries             ~2,000
+node egress       3,600 x 20 Mbps      50 MB                 <span class="num">~180</span>  <span class="cmt">&lt;- healthy ceiling</span>
+
+users = 180 / 3 (peak) x 86,400 / 10 downloads per DAU = ~520k DAU`,note:'The healthy system is capped by node egress (~5x headroom over 100k DAU). The degraded system is capped by signing CPU and falls over at today\'s traffic.'},
+{title:'Measure unit cost - Go benchmark',lang:'go',code:`<span class="kw">func</span> BenchmarkSignOrderLimit(b *testing.B) {
+    key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+    digest := sha256.Sum256([]<span class="kw">byte</span>(<span class="str">"order-limit"</span>))
+    b.ResetTimer()
+    <span class="kw">for</span> i := <span class="num">0</span>; i &lt; b.N; i++ {
+        <span class="kw">if</span> _, err := ecdsa.SignASN1(rand.Reader, key, digest[:]); err != <span class="kw">nil</span> {
+            b.Fatal(err)
+        }
+    }
+}
+<span class="cmt">// go test -bench SignOrderLimit -benchtime 5s on the production instance type</span>`,note:'Run it where the service runs. ns/op x signatures per request x peak RPS = cores needed.'},
+]},
+
+{id:'distributed-storage',name:'Distributed Storage & Integrity',desc:'Design storage on untrusted nodes: segments, erasure coding, signed authorisation, piece hashes, proof-of-storage audits, repair and settlement (DePIN case study).',
+insight:'Build it as a ladder. Start with one server, show the numbers that break it, then add one component at a time: segments, client-side encryption, a metadata coordinator with a direct data path, erasure coding, long-tail cut, signed order limits, signed piece hashes, audits, repair and batched settlement. Every rung fixes one failure and adds one cost.',
+levels:['junior','middle','senior'],
+junior:[
+'<strong>Keep the coordinator out of the data path.</strong> The coordinator picks nodes and stores metadata (~tens of RPS); clients send bytes straight to nodes. If the coordinator proxied data it would need the whole network bandwidth.',
+'<strong>Split files into fixed segments (e.g. 64 MiB).</strong> Segments give parallel transfer, resumable uploads, bounded memory and per-segment repair. Very small files are stored inline in the metadata DB instead.',
+'<strong>Hash every piece.</strong> The node recomputes SHA-256 on receive and rejects a mismatch. Encryption with AES-GCM also fails loudly if ciphertext was changed.',
+],
+middle:[
+'<strong>Erasure coding beats replication on untrusted nodes.</strong> Reed-Solomon 29-of-80 costs 2.76x storage and survives 51 lost pieces; 3x replication costs 3x and survives 2. The price: encode CPU, 80 connections, and the client uploads 2.76x its file size.',
+'<strong>Cut the long tail.</strong> Start 80 uploads, stop when the optimal count (e.g. 60) succeeds, cancel the rest. Latency follows the 60th-fastest node instead of the slowest.',
+'<strong>Signed order limits authorise nodes without a round trip.</strong> The coordinator signs a limit per piece (piece id, action, max bytes, expiry, client key). The node verifies it locally; the client signs orders for bytes actually used; serial numbers are single-use.',
+'<strong>Both sides sign the piece hash.</strong> The client signs SHA-256 of the piece; the node verifies, stores it and returns its own signed hash. Neither side can later claim different bytes were stored.',
+],
+senior:[
+'<strong>Proof of storage by random audits.</strong> Erasure-coded data: fetch one stripe from all holders, rebuild from the majority, find the node that disagrees. Replicated data: request a random chunk plus Merkle proof against a stored root. Score results with a reputation model; treat offline separately from wrong data.',
+'<strong>Repair bandwidth dominates cost.</strong> A checker queues segments that drop below a repair threshold (e.g. 52 of 80); repairers download 29 pieces and upload the missing ones to fresh nodes. With 0.5%/day node loss this is ~50 TB/day, larger than user ingest.',
+'<strong>Know the trust gaps.</strong> If the coordinator generates the encryption key it can decrypt (not end-to-end). If downloads skip per-piece hash checks, one bad piece fails the decode instead of being skipped. If a Merkle root comes unsigned from the client, a failed audit may be the client\'s fault, so it needs a contained state and reverification.',
+'<strong>Settle payments in batches.</strong> Nodes submit signed order pairs per hourly window; the coordinator checks signatures and amount &lt;= limit, and a journal credits each window once. Storage is paid from hourly byte-hour tallies.',
+],
+bestPractices:[
+{type:'do',   text:'<strong>Put a number on every component.</strong> "RS 29/80: 2.76x storage, survives 51 losses, 55 s to upload 50 MB on a 20 Mbps uplink." Trade-offs without numbers are opinions.'},
+{type:'do',   text:'<strong>Verify on both ends.</strong> The node verifies the hash and signatures on receive; the client verifies pieces (or relies on AEAD) on download; repair verifies the signed hash before using a piece.'},
+{type:'dont', text:'<strong>Do not trust a hash reported by a node.</strong> Without a client signature and random challenges, a node can report any hash and delete the data.'},
+{type:'warn', text:'<strong>Per-piece signing is on the hot path.</strong> 80 signatures per upload segment means coordinator CPU scales with pieces, not requests. Cache signed limits and cap pieces per download.'},
+],
+examples:[
+{title:'Node-side piece verification - Go',lang:'go',code:`<span class="kw">func</span> verifyPiece(data []<span class="kw">byte</span>, ph *PieceHash, uplinkPub ed25519.PublicKey) error {
+    sum := sha256.Sum256(data)
+    <span class="kw">if</span> !bytes.Equal(sum[:], ph.Hash) {
+        <span class="kw">return</span> errors.New(<span class="str">"piece hash mismatch"</span>)
+    }
+    <span class="kw">if</span> int64(len(data)) != ph.PieceSize {
+        <span class="kw">return</span> errors.New(<span class="str">"piece size mismatch"</span>)
+    }
+    <span class="kw">if</span> !ed25519.Verify(uplinkPub, ph.SignedBytes(), ph.Signature) {
+        <span class="kw">return</span> errors.New(<span class="str">"uplink signature invalid"</span>)
+    }
+    <span class="kw">return</span> <span class="kw">nil</span> <span class="cmt">// store, then return our own signed PieceHash</span>
+}`,note:'Order matters for cost: the cheap size check could go first; the signature check must never be skipped.'},
+{title:'Merkle chunk proof check - Go',lang:'go',code:`<span class="cmt">// leaf = sha256(chunk); proof = sibling hashes from leaf to root</span>
+<span class="kw">func</span> verifyChunk(chunk []<span class="kw">byte</span>, index <span class="kw">int</span>, proof [][]<span class="kw">byte</span>, root []<span class="kw">byte</span>) <span class="kw">bool</span> {
+    h := sha256.Sum256(chunk)
+    cur := h[:]
+    <span class="kw">for</span> _, sib := <span class="kw">range</span> proof {
+        <span class="kw">var</span> next [<span class="num">32</span>]<span class="kw">byte</span>
+        <span class="kw">if</span> index%<span class="num">2</span> == <span class="num">0</span> {
+            next = sha256.Sum256(append(append([]<span class="kw">byte</span>{}, cur...), sib...))
+        } <span class="kw">else</span> {
+            next = sha256.Sum256(append(append([]<span class="kw">byte</span>{}, sib...), cur...))
+        }
+        cur, index = next[:], index/<span class="num">2</span>
+    }
+    <span class="kw">return</span> bytes.Equal(cur, root)
+}`,note:'An audit asks for a random 64 KiB chunk: log2(chunks) hashes of proof instead of downloading the whole copy.'},
+{title:'Component ladder - cheat sheet',lang:'text',code:`C0 one server         simple            | SPOF, ~10 Gbps ceiling
+C1 segments           parallel, resume  | more metadata
+C2 client encryption  nodes see nothing | key management
+C3 coord + direct I/O coord ~28 RPS     | coord is control-plane SPOF
+C4 RS 29/80           2.76x, 51 losses  | CPU, 80 dials, 2.76x upload
+C5 long-tail cut      p99 latency       | wasted bandwidth
+C6 inline small files no dials          | coord DB grows
+C7 signed limits      no auth round trip| 1 signature per piece
+C8 signed piece hash  non-repudiation   | extra signatures
+C9 audits+reputation  catch deleters    | sampling, offline vs lying
+C10 repair            durability        | ~50 TB/day bandwidth
+C11 settlement        batched payments  | delay, reconciliation`,note:'Present in this order in an interview: each step is justified by the number that broke the previous one.'},
+]},
+
 {id:'microservices',name:'Microservices vs Monolith',desc:'When to split, how to split, and the real operational cost of distributed systems.',
 insight:'The microservices question is not "monolith or microservices" — it is "what is the right granularity for our team size and deployment cadence?" A well-structured monolith is better than a poorly structured microservice mesh. Conways Law: your architecture will mirror your team structure.',
 levels:['junior','middle','senior'],

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xdg-open /home/tuan/personal/be-skills/index.html)",
+      "Bash(git -C /home/tuan/personal/be-skills log --oneline -5)"
+    ]
+  }
+}

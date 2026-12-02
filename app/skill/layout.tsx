@@ -30,6 +30,11 @@ export default function SkillLayout({ children: _children }: { children: React.R
   const [progressData, refreshProgress] = useProgressData(user)
 
   useEffect(() => {
+    document.body.classList.toggle('sidebar-open', sidebarOpen)
+    return () => document.body.classList.remove('sidebar-open')
+  }, [sidebarOpen])
+
+  useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (e.key === 'ArrowLeft' || e.key === 'k') navigate(-1)
@@ -46,7 +51,7 @@ export default function SkillLayout({ children: _children }: { children: React.R
 
   return (
     <>
-      <aside className="sidebar" id="sidebar">
+      <aside className={`sidebar${sidebarOpen ? ' open' : ''}`} id="sidebar">
         <Sidebar
           cats={CATS}
           allSkills={ALL_SKILLS}
@@ -57,7 +62,7 @@ export default function SkillLayout({ children: _children }: { children: React.R
           laMap={progressData.laMap}
         />
       </aside>
-      {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
+      <div className={`sidebar-backdrop${sidebarOpen ? ' visible' : ''}`} onClick={() => setSidebarOpen(false)} />
 
       <div className="main">
         <TopBar

@@ -45,6 +45,7 @@ export default function TopBar({
       </button>
 
       <div className="topbar-bread">
+        <span className="topbar-edition">2026 EDITION</span>
         <span className="topbar-cat">{skill?.catTitle ?? '—'}</span>
         <span className="topbar-sep">›</span>
         <span className="topbar-skill">{skill?.name ?? '—'}</span>

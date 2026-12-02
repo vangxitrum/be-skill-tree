@@ -106,15 +106,76 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
   ]
 
   return (
-    <div className="skill-view" id="skill-view">
-      <div className="sv-eyebrow"><span className="sv-dot" />{skill.catIcon} {skill.catTitle}</div>
+    <article className="skill-view" id="skill-view">
+      <div className="sv-record">FIELD NOTE {String(skill.moduleIndex).padStart(2, '0')}.{String(skill.topicIndex).padStart(2, '0')}</div>
+      <div className="sv-eyebrow"><span className="sv-dot" />Module {String(skill.moduleIndex).padStart(2, '0')} · {skill.catIcon} {skill.catTitle}</div>
       <h1 className="sv-title">{skill.name}</h1>
       <p className="sv-desc">{skill.desc}</p>
 
-      <div className="sv-actions">
-        <button className="sv-action-btn" onClick={onFlashcard}>📇 Flashcard ({totalCards})</button>
-        <button className="sv-action-btn" onClick={onLevelCheck}>🎯 Check my level</button>
+      <div className="sv-meta-strip" aria-label="Topic overview">
+        <div className="sv-meta-item"><strong>{skill.readingMinutes}</strong><span>min read</span></div>
+        <div className="sv-meta-item"><strong>{skill.conceptCount}</strong><span>concepts</span></div>
+        <div className="sv-meta-item"><strong>{skill.practiceCount}</strong><span>practice notes</span></div>
+        <div className="sv-meta-item"><strong>{skill.questionCount}</strong><span>interview prompts</span></div>
       </div>
+
+      <div className="sv-path-row">
+        <span className="sv-path-label">Read first</span>
+        {skill.prerequisites.length ? skill.prerequisites.map(topic => (
+          <Link key={topic.id} href={`/skill/${topic.id}`} className="sv-path-link">{topic.name}</Link>
+        )) : <span className="sv-path-empty">No prerequisites. Start here.</span>}
+      </div>
+
+      <nav className="sv-page-nav" aria-label="On this page">
+        <span>On this page</span>
+        <a href="#outcomes">Outcomes</a>
+        <a href="#competencies">Competencies</a>
+        <a href="#production">Production</a>
+        {skill.bestPractices?.length ? <a href="#field-rules">Field rules</a> : null}
+        {skill.examples?.length ? <a href="#practice">Practice</a> : null}
+        {iqData ? <a href="#interview">Interview</a> : null}
+        <a href="#references">References</a>
+      </nav>
+
+      <div className="sv-actions">
+        <button className="sv-action-btn sv-action-primary" onClick={onFlashcard}><span>Review cards</span><small>{totalCards} prompts</small></button>
+        <button className="sv-action-btn" onClick={onLevelCheck}><span>Check my level</span><small>5 minute assessment</small></button>
+      </div>
+
+      <section className="sv-outcomes" id="outcomes">
+        <div className="sv-section-kicker">Learning brief</div>
+        <h2>After this field note</h2>
+        <div className="sv-outcome-grid">
+          {skill.outcomes.map((outcome, index) => (
+            <div className="sv-outcome" key={outcome}><span>0{index + 1}</span><p>{outcome}</p></div>
+          ))}
+        </div>
+      </section>
+
+      <section className="sv-production" id="production">
+        <div className="sv-section-kicker">Production dossier</div>
+        <h2 className="sv-section-title">Where this gets real</h2>
+        <div className="sv-scenario">
+          <span>Scenario</span>
+          <p>{skill.productionScenario}</p>
+        </div>
+        <div className="sv-production-grid">
+          <div className="sv-failures">
+            <h3>Failure modes</h3>
+            <ol>
+              {skill.failureModes.map((failure, index) => (
+                <li key={failure}><span>{String(index + 1).padStart(2, '0')}</span><p>{failure}</p></li>
+              ))}
+            </ol>
+          </div>
+          <div className="sv-checklist">
+            <h3>Ship checklist</h3>
+            <ul>
+              {skill.checklist.map(item => <li key={item}>{item}</li>)}
+            </ul>
+          </div>
+        </div>
+      </section>
 
       {skill.insight && (
         <div className="sv-insight">
@@ -123,8 +184,11 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
         </div>
       )}
 
-      <div className="sv-levels">
-        {(['junior', 'middle', 'senior'] as SkillLevel[]).map(lvl => {
+      <section className="sv-level-block" id="competencies">
+        <div className="sv-section-kicker">Competency map</div>
+        <h2 className="sv-section-title">What good looks like at each level</h2>
+        <div className="sv-levels">
+          {(['junior', 'middle', 'senior'] as SkillLevel[]).map(lvl => {
           const items = skill[lvl] ?? []
           const meta = LEVEL_META[lvl]
           const isOpen = activeLevel === 'all' || activeLevel === lvl
@@ -132,7 +196,7 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
           const collapsed = collapsedLevels[lvl] ?? !isOpen
           return (
             <div key={lvl} className={`level-section ${lvl} ${collapsed ? 'collapsed' : ''}`} style={isDim ? { opacity: 0.4 } : {}}>
-              <div className={`ls-header ${lvl}`} onClick={() => setCollapsedLevels(p => ({ ...p, [lvl]: !collapsed }))}>
+              <button className={`ls-header ${lvl}`} onClick={() => setCollapsedLevels(p => ({ ...p, [lvl]: !collapsed }))} aria-expanded={!collapsed}>
                 <span className="ls-dot" />
                 <span className="ls-label">{meta.label}</span>
                 <span className="ls-sublabel">{meta.sublabel}</span>
@@ -140,7 +204,7 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
                 <svg className="ls-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
-              </div>
+              </button>
               <div className="ls-body">
                 {items.length
                   ? <ul className="ls-list">{items.map((item, i) => <li key={i} dangerouslySetInnerHTML={{ __html: item }} />)}</ul>
@@ -148,12 +212,14 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
               </div>
             </div>
           )
-        })}
-      </div>
+          })}
+        </div>
+      </section>
 
       {skill.bestPractices?.length && (
-        <>
-          <div className="sv-bp-title">Best Practices</div>
+        <section id="field-rules">
+          <div className="sv-section-kicker">Field rules</div>
+          <h2 className="sv-bp-title">Patterns worth carrying forward</h2>
           <div className="sv-bp-grid">
             {skill.bestPractices.map((bp, i) => (
               <div key={i} className={`bp-item ${bp.type}`}>
@@ -162,12 +228,13 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
               </div>
             ))}
           </div>
-        </>
+        </section>
       )}
 
       {skill.examples?.length && (
-        <>
-          <div className="sv-examples-title">In Practice</div>
+        <section id="practice">
+          <div className="sv-section-kicker">Workbench</div>
+          <h2 className="sv-examples-title">See it in practice</h2>
           <div className="sv-examples">
             {skill.examples.map((ex, i) => (
               <div key={i} className="example-block">
@@ -181,19 +248,20 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
               </div>
             ))}
           </div>
-        </>
+        </section>
       )}
 
       {iqData && (() => {
         const totalQs = IQ_LEVELS.reduce((n, l) => n + (iqData[l.key]?.length ?? 0), 0)
         return (
-          <div className="sv-interview">
+          <div className="sv-interview" id="interview">
+            <div className="sv-section-kicker">Interview room</div>
             <div className={`sv-interview-block ${interviewOpen ? '' : 'collapsed'}`}>
-              <div className="sv-interview-header" onClick={() => setInterviewOpen(o => !o)}>
+              <button className="sv-interview-header" onClick={() => setInterviewOpen(o => !o)} aria-expanded={interviewOpen}>
                 <span className="sv-interview-label">Interview Questions</span>
                 <span className="sv-interview-count">{totalQs} questions</span>
                 <svg className="sv-interview-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
-              </div>
+              </button>
               <div className="sv-interview-body">
                 {IQ_LEVELS.map(lv => {
                   const qs = iqData[lv.key] ?? []
@@ -227,32 +295,46 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
         )
       })()}
 
+      <section className="sv-references" id="references">
+        <div className="sv-section-kicker">Source desk</div>
+        <h2 className="sv-section-title">Go deeper at the source</h2>
+        <div className="sv-reference-list">
+          {skill.references.map((reference, index) => (
+            <a href={reference.url} target="_blank" rel="noreferrer" key={reference.url}>
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <strong>{reference.title}</strong>
+              <small>Primary reference ↗</small>
+            </a>
+          ))}
+        </div>
+      </section>
+
       <div className="sv-thumbsup">
         <span className="sv-thumbsup-count" id="sv-thumbsup-count">{thumbsCount}</span>
         <span className="sv-thumbsup-label"> people found this useful</span>
         <button
           className={`sv-thumbsup-btn${liked ? ' liked' : ''}`}
           onClick={handleThumbsUp}
-          disabled={!user}
+          aria-pressed={liked}
           title={user ? '' : 'Sign in to recommend'}
         >👍 Helpful</button>
       </div>
 
       <div className="sv-feedback-wrap">
         <div className={`sv-feedback-block${feedbackOpen ? '' : ' collapsed'}`}>
-          <div className="sv-feedback-header" onClick={() => setFeedbackOpen(o => !o)}>
+          <button className="sv-feedback-header" onClick={() => setFeedbackOpen(o => !o)} aria-expanded={feedbackOpen}>
             <span className="sv-feedback-label-text">Feedback</span>
             <span className="sv-feedback-avg">{feedbackAvg}</span>
             <svg className="sv-feedback-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
-          </div>
+          </button>
           <div className="sv-feedback-body">
             <div className="sv-stars-row">
               <span className="sv-stars-prompt">Your rating:</span>
               <div className="sv-stars">
                 {[1,2,3,4,5].map(n => (
-                  <span key={n} className={`sv-star${n <= selectedStars ? ' filled' : ''}`} onClick={() => user ? setSelectedStars(n) : openAuthModal()}>
+                  <button key={n} className={`sv-star${n <= selectedStars ? ' filled' : ''}`} onClick={() => user ? setSelectedStars(n) : openAuthModal()} aria-label={`Rate ${n} out of 5`}>
                     {n <= selectedStars ? '★' : '☆'}
-                  </span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -268,6 +350,13 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
         <Giscus skillId={skill.id} />
       </div>
 
+      <aside className="sv-related" aria-label="Related topics">
+        <span className="sv-related-label">Continue this module</span>
+        <div>
+          {skill.relatedTopics.map(topic => <Link href={`/skill/${topic.id}`} key={topic.id}>{topic.name}<span>→</span></Link>)}
+        </div>
+      </aside>
+
       <div className="sv-bottom-nav">
         {prev
           ? <Link href={`/skill/${prev.id}`} className="sv-nav-btn"><span className="sv-nav-direction">← Previous</span><span className="sv-nav-name">{prev.name}</span></Link>
@@ -277,6 +366,6 @@ export default function SkillView({ skill, activeLevel, onFlashcard, onLevelChec
           ? <Link href={`/skill/${next.id}`} className="sv-nav-btn next"><span className="sv-nav-direction">Next →</span><span className="sv-nav-name">{next.name}</span></Link>
           : <span className="sv-nav-btn next disabled"><span className="sv-nav-direction">Next →</span><span className="sv-nav-name">—</span></span>}
       </div>
-    </div>
+    </article>
   )
 }

@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // Keep production builds from replacing a running dev server's client manifests.
+  distDir: process.env.NODE_ENV === 'development' ? '.next-dev' : '.next',
   webpack(config) {
     // Ensure .ts/.tsx are resolved before .js/.jsx so that bare extension-less
     // imports (e.g. `../data/data`) prefer the TypeScript modules over the
